@@ -4,6 +4,7 @@ import {
   ChartNoAxesColumnIcon,
   SettingsIcon,
   GiftIcon,
+  SquareKanbanIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
@@ -261,6 +262,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
       setOpenMobile(false);
     }
   };
+  const handleBoardClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/board" });
+  };
   const handlePullRequestsClick = () => {
     closeMobileSidebar();
     void navigate({
@@ -322,6 +327,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             }
             label={gt`Settings`}
             onClick={handleSettingsClick}
+          />
+          <SidebarUtilityItem
+            icon={<SquareKanbanIcon />}
+            label={gt({ context: "page showing every thread in columns by status" })`Board`}
+            onClick={handleBoardClick}
           />
           {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
             <SidebarUtilityItem

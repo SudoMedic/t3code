@@ -200,6 +200,13 @@ const paletteThreadShellsAtom = quietThreadShellList(
   { followOpens: true },
 );
 
+const boardThreadShellsAtom = quietThreadShellList(environmentThreadShells.visibleThreadShellsAtom);
+
+/** Visible thread shells for the board, held through streaming ticks while mounted. */
+export function useBoardThreadShells(): ReadonlyArray<EnvironmentThreadShell> {
+  return useAtomValue(boardThreadShellsAtom);
+}
+
 /** Visible thread shells held through streaming ticks while mounted. */
 export function usePaletteThreadShells(): ReadonlyArray<EnvironmentThreadShell> {
   return useAtomValue(paletteThreadShellsAtom);
