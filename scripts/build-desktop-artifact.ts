@@ -42,6 +42,7 @@ import {
   findInlinedExternalPackages,
   selectCliRuntimeExternalDependencies,
 } from "./lib/cli-external-packages.ts";
+import { VARIANT_PACKAGE_NAME } from "../apps/desktop/src/app/VariantIdentity.ts";
 import { loadRepoEnv } from "./lib/public-config.ts";
 import { selectDesktopRuntimeExternalDependencies } from "./lib/desktop-external-packages.ts";
 import { resolveCatalogDependencies } from "./lib/resolve-catalog.ts";
@@ -69,6 +70,10 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 const LINUX_ICON_SIZES = [16, 22, 24, 32, 48, 64, 128, 256, 512] as const;
 const DESKTOP_APP_ID = "com.t3tools.t3code";
+// A variant build installs beside the official app. apps/desktop/src/app/VariantIdentity.ts reads
+// the package name at startup to separate its data too. Windows only.
+const VARIANT_PRODUCT_NAME = "T3 Code Variant";
+const variantBuild = Config.Boolean("T3CODE_DESKTOP_VARIANT").pipe(Config.withDefault(false));
 const APPLE_TEAM_ID_PATTERN = /^[A-Z0-9]{10}$/u;
 
 const BuildPlatform = Schema.Literals(["mac", "linux", "win"]);
@@ -3047,6 +3052,11 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       ...(platform === "win" && wslRuntimeBundled ? WSL_RUNTIME_EXTRA_RESOURCES : []),
     ],
   };
+  if (yield* variantBuild) {
+    buildConfig.appId = "com.sudomedic.t3code-variant";
+    buildConfig.productName = VARIANT_PRODUCT_NAME;
+    buildConfig.artifactName = "T3-Code-Variant-${version}-${arch}.${ext}";
+  }
   const updateChannel = resolveDesktopUpdateChannel(version);
   // Missing publish config infers a GitHub feed from tokens; staging has no repository, so manifest generation would crash.
   buildConfig.publish = null;
@@ -4411,7 +4421,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       ? path.join(stageAppDir, WINDOWS_SERVER_RESOURCE_SOURCE_DIR, WINDOWS_SERVER_ASAR_RESOURCE)
       : undefined;
   const stagePackageJson: StagePackageJson = {
-    name: "t3code",
+    name: (yield* variantBuild) ? VARIANT_PACKAGE_NAME : "t3code",
     version: appVersion,
     buildVersion: appVersion,
     t3codeCommitHash: commitHash,
@@ -4616,7 +4626,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   if (options.platform === "win") {
     yield* validateWindowsPackagedPayload({
       stageDistDir,
-      appExecutableName: `${resolveDesktopProductName(appVersion)}.exe`,
+      appExecutableName: `${(yield* variantBuild) ? VARIANT_PRODUCT_NAME : resolveDesktopProductName(appVersion)}.exe`,
       targetArch: options.arch,
       expectWslRuntime: bundlesWslRuntime({
         platform: options.platform,

@@ -15,6 +15,12 @@ module.exports = async ({ appOutDir, electronPlatformName, arch, packager }) => 
     console.log("[server-compile-cache] Skipping untrusted bundle");
     return;
   }
+  // Official Windows releases are packaged on Linux, so they ship without this cache, and the
+  // payload file limit assumes that. A variant is built on Windows; keep its layout the same.
+  if (electronPlatformName === "win32" && process.env.T3CODE_DESKTOP_VARIANT) {
+    console.log("[server-compile-cache] Skipping Windows variant build");
+    return;
+  }
   const targetArch = ["ia32", "x64", "armv7l", "arm64", "universal"][arch];
   const runsWithRosetta =
     electronPlatformName === "darwin" &&

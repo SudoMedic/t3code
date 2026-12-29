@@ -40,6 +40,7 @@ export class DesktopEnvironment extends Context.Service<
     readonly processArch: string;
     readonly isPackaged: boolean;
     readonly isDevelopment: boolean;
+    readonly isVariant: boolean;
     readonly appVersion: string;
     readonly appPath: string;
     readonly resourcesPath: string;
@@ -105,12 +106,14 @@ function resolveDesktopAppStageLabel(input: {
 export function resolveDesktopAppBranding(input: {
   readonly isDevelopment: boolean;
   readonly appVersion: string;
+  readonly variantName?: string | undefined;
 }): DesktopAppBranding {
   const stageLabel = resolveDesktopAppStageLabel(input);
+  const baseName = input.variantName ?? APP_BASE_NAME;
   return {
-    baseName: APP_BASE_NAME,
+    baseName,
     stageLabel,
-    displayName: `${APP_BASE_NAME} (${stageLabel})`,
+    displayName: `${baseName} (${stageLabel})`,
   };
 }
 
@@ -174,6 +177,7 @@ const make = Effect.fn("desktop.environment.make")(function* (
   const branding = resolveDesktopAppBranding({
     isDevelopment,
     appVersion: input.appVersion,
+    variantName: Option.getOrUndefined(config.variantName),
   });
   const displayName = branding.displayName;
   const stateDir = resolveDesktopStateDir({
@@ -195,14 +199,16 @@ const make = Effect.fn("desktop.environment.make")(function* (
     processArch: input.processArch,
     isPackaged: input.isPackaged,
     isDevelopment,
+    isVariant: Option.isSome(config.variantName),
     appVersion: input.appVersion,
     appPath: input.appPath,
     resourcesPath,
     homeDirectory,
     appDataDirectory,
-    userDataDirectoryOverride: isDevelopment
-      ? Option.getOrUndefined(config.userDataDirectoryOverride)
-      : undefined,
+    userDataDirectoryOverride:
+      isDevelopment || Option.isSome(config.variantName)
+        ? Option.getOrUndefined(config.userDataDirectoryOverride)
+        : undefined,
     baseDir,
     configuredT3Home: Option.as(config.t3Home, baseDir),
     stateDir,
