@@ -5133,6 +5133,17 @@ function parseClaudeBackgroundTaskEntry(
   });
 }
 
+const MAX_APPROVAL_TOOL_INPUT_LENGTH = 20_000;
+
+/** The whole input or nothing: a cut one would hide what the approval allows. */
+function claudeApprovalToolInput(
+  tool: string,
+  input: Readonly<Record<string, unknown>>,
+): string | undefined {
+  const json = JSON.stringify({ tool, input });
+  return json.length > MAX_APPROVAL_TOOL_INPUT_LENGTH ? undefined : json;
+}
+
 function fileNameFromClaudeTool(
   toolName: string,
   input: ClaudeNativeToolInput,
@@ -11811,6 +11822,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           readonly parentNodeId?: OrchestrationV2ExecutionNode["id"];
           readonly requestKind: OrchestrationV2RuntimeRequest["kind"];
           readonly prompt?: string;
+          readonly toolInput?: string | undefined;
           readonly appName?: string;
           readonly pushHooks?: ProviderApprovalPushHooks | undefined;
           readonly options?: ReadonlyArray<ProviderApprovalOption>;
@@ -11910,6 +11922,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                   requestId,
                   requestKind: input.requestKind as ProviderRequestKind,
                   ...(input.prompt === undefined ? {} : { prompt: input.prompt }),
+                  ...(input.toolInput === undefined ? {} : { toolInput: input.toolInput }),
                   ...(input.appName === undefined ? {} : { appName: input.appName }),
                   ...(input.pushHooks === undefined ? {} : { pushHooks: input.pushHooks }),
                   ...(input.options === undefined ? {} : { options: input.options }),
@@ -16634,6 +16647,8 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             nativeRequestId,
             requestKind,
             prompt,
+            toolInput:
+              prompt === command ? undefined : claudeApprovalToolInput(toolName, toolInput),
             presentation: claudeApprovalPresentation({
               permissionMode: context.queryPolicy.permissionMode,
               prompt,

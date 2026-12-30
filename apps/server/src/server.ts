@@ -150,6 +150,9 @@ import * as PreviewBrowser from "./preview/PreviewBrowser.ts";
 import * as ProcessRunner from "./processRunner.ts";
 import * as GitManager from "./git/GitManager.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
+import * as AgentReviewReactor from "./agentReview/AgentReviewReactor.ts";
+import * as AgentReviewStore from "./agentReview/AgentReviewStore.ts";
+import * as AgentReviewSupervisor from "./agentReview/AgentReviewSupervisor.ts";
 import * as HomeWidgets from "./homeWidgets.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
@@ -863,6 +866,15 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
       yield* (yield* OrchestrationMilestones.OrchestrationMilestones).start();
     }),
   ).pipe(Layer.provide(OrchestrationMilestones.layer), Layer.provide(ProjectionStoreV2.layer)),
+  Layer.effectDiscard(
+    Effect.gen(function* () {
+      yield* (yield* AgentReviewReactor.AgentReviewReactor).start();
+      yield* (yield* AgentReviewSupervisor.AgentReviewSupervisor).start();
+    }),
+  ).pipe(
+    Layer.provide(Layer.merge(AgentReviewReactor.layer, AgentReviewSupervisor.layer)),
+    Layer.provide(ProjectionStoreV2.layer),
+  ),
   ProviderUsageLimitsIngestion.layer,
   layerProviderInstallationRefresh,
   ProviderInstallation.layer,
@@ -911,7 +923,9 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   Layer.provideMerge(SecretCheck.layer),
   Layer.provideMerge(SecretResolver.layer),
   // Above the settings it writes when a theme is applied.
-  Layer.provideMerge(Layer.merge(EnvironmentTheme.layer, HomeWidgets.layer)),
+  Layer.provideMerge(
+    Layer.mergeAll(EnvironmentTheme.layer, HomeWidgets.layer, AgentReviewStore.layer),
+  ),
   Layer.provideMerge(layerServerSettings),
   Layer.provideMerge(layerSourceControlProviderRegistry),
   Layer.provideMerge(layerGit),

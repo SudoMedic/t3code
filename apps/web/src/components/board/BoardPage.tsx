@@ -1,3 +1,4 @@
+import { BoardCardVotes, BoardSupervisorReports } from "./BoardAgentReview";
 import { textDirection } from "@t3tools/shared/textDirection";
 import {
   scopedProjectKey,
@@ -93,6 +94,7 @@ export function BoardPage() {
             </WorkspaceBreadcrumbItem>
           </WorkspaceBreadcrumb>
         </WorkspacePageHeader>
+        <BoardSupervisorReports />
         {!loaded && threads.length === 0 ? (
           <p className="p-6 text-sm text-muted-foreground" role="status">
             <T>Loading threads…</T>
@@ -223,6 +225,7 @@ function BoardCard(props: {
           </Badge>
         ) : null}
       </span>
+      {props.card.status === "approval" ? <BoardCardVotes thread={thread} /> : null}
     </Link>
   );
 }

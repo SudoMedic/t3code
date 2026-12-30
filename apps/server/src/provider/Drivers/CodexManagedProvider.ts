@@ -406,7 +406,14 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
           }),
       ),
     );
+  const { generateAgentReview } = nativeGeneration;
   const textGeneration: ProviderInstance["textGeneration"] = {
+    ...(generateAgentReview === undefined
+      ? {}
+      : {
+          generateAgentReview: (value) =>
+            protect("generateAgentReview", generateAgentReview(value)),
+        }),
     generateCommitMessage: (value) =>
       protect("generateCommitMessage", nativeGeneration.generateCommitMessage(value)),
     generatePrContent: (value) =>

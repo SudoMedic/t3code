@@ -6,6 +6,7 @@ import type { PullRequestReviewGuide } from "@t3tools/contracts/pullRequestRevie
 import type { BranchNamingOptions } from "@t3tools/contracts/settings";
 import type * as Duration from "effect/Duration";
 import type * as Effect from "effect/Effect";
+import type * as Schema from "effect/Schema";
 
 import type { TextGenerationPolicy } from "./textGenerationPolicy.ts";
 import type { ChangeProducer, ThreadTitleForkSource } from "./textGenerationPrompts.ts";
@@ -121,7 +122,20 @@ export interface TranscriptionPostProcessingResult {
   transcription: string;
 }
 
+export interface AgentReviewGenerationInput<S extends Schema.Top> {
+  /** An empty folder: project files must not be able to instruct the model. */
+  cwd: string;
+  prompt: string;
+  outputSchema: S;
+  modelSelection: ModelSelection;
+}
+
 export interface ProviderTextGeneration {
+  /** Absent when the provider cannot promise an answer without tools. */
+  readonly generateAgentReview?: <S extends Schema.Top & { readonly DecodingServices: never }>(
+    input: AgentReviewGenerationInput<S>,
+  ) => Effect.Effect<S["Type"], TextGenerationError>;
+
   readonly generateTranscriptionPostProcessing: (
     input: TranscriptionPostProcessingInput,
   ) => Effect.Effect<TranscriptionPostProcessingResult, TextGenerationError>;

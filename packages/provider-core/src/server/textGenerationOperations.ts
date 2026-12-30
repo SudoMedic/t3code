@@ -127,6 +127,8 @@ export function fromRunner(
     readonly timesResponse?: boolean;
     /** The runner makes the model reply in `outputSchema`, so prompts need not ask for JSON. */
     readonly enforcesOutputSchema?: boolean;
+    /** No tool can run while the model answers, so it may judge untrusted text. */
+    readonly runsWithoutTools?: boolean;
   },
 ): ProviderTextGeneration {
   const run: Runner = options?.timesResponse
@@ -247,7 +249,11 @@ export function fromRunner(
     });
   });
 
+  const generateAgentReview: NonNullable<ProviderTextGeneration["generateAgentReview"]> = (input) =>
+    run({ operation: "generateAgentReview", ...input });
+
   return {
+    ...(options?.runsWithoutTools ? { generateAgentReview } : {}),
     generateCommitMessage,
     generatePrContent,
     generateBranchName,

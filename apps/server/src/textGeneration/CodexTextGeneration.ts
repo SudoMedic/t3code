@@ -76,7 +76,25 @@ const CODEX_THREAD_SOURCE = {
   generateBranchName: "branch_name",
   generateReviewGuide: "review_guide",
   generateTranscriptionPostProcessing: "transcription_post_processing",
+  generateAgentReview: "agent_review",
 } as const satisfies Record<TextGenerationOperations.Operation, string>;
+// The read-only sandbox still lets a prompt read any file; a reviewer of untrusted text gets no tools.
+const CODEX_NO_TOOL_ARGS = [
+  "shell_tool",
+  "unified_exec",
+  "view_image",
+  "browser_use",
+  "browser_use_external",
+  "in_app_browser",
+  "computer_use",
+  "image_generation",
+  "multi_agent",
+  "goals",
+  "tool_suggest",
+  "sleep_tool",
+  // Runs scripts that can call every other tool, including ones not listed here.
+  "code_mode_host",
+].flatMap((feature) => ["--config", `features.${feature}=false`]);
 // Without it `codex exec` tags these threads "user", like a user's own chat. Codex 0.150 added it.
 const codexThreadSourceArgs = (
   snapshot: CodexTextGenerationSnapshot,
@@ -370,6 +388,9 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
           ...codexMcpServerOffFlags(enabledMcpServers),
           "--ephemeral",
           ...codexThreadSourceArgs(snapshot, operation),
+          ...(operation === "generateAgentReview"
+            ? [...CODEX_NO_TOOL_ARGS, "--config", 'web_search="disabled"']
+            : []),
           "--skip-git-repo-check",
           "-s",
           "read-only",
@@ -485,5 +506,6 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
 
   return TextGenerationOperations.fromRunner("CodexTextGeneration", runCodexJson, {
     enforcesOutputSchema: true,
+    runsWithoutTools: true,
   });
 });

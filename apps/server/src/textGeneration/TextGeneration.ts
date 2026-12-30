@@ -37,9 +37,16 @@ export type {
   TranscriptionPostProcessingResult,
 } from "@t3tools/provider-core/server/textGeneration";
 
-export class TextGeneration extends Context.Service<TextGeneration, ProviderTextGeneration>()(
-  "t3/textGeneration/TextGeneration",
-) {}
+export class TextGeneration extends Context.Service<
+  TextGeneration,
+  ProviderTextGeneration & {
+    /**
+     * Never falls back to another provider: the user picked who sees the text. Fails when the
+     * picked one cannot answer without tools.
+     */
+    readonly generateAgentReview: NonNullable<ProviderTextGeneration["generateAgentReview"]>;
+  }
+>()("t3/textGeneration/TextGeneration") {}
 
 type TextGenerationOp =
   | "generateCommitMessage"
@@ -173,7 +180,25 @@ export const make = Effect.gen(function* () {
       ),
     );
   });
+  const agentReviewFailure = (detail: string) =>
+    new TextGenerationError({ operation: "generateAgentReview", detail });
   return TextGeneration.of({
+    generateAgentReview: Effect.fn("TextGeneration.generateAgentReview")(function* (input) {
+      const { instanceId } = input.modelSelection;
+      const textGenerator = yield* textGenerators.runner(instanceId);
+      if (textGenerator !== undefined) {
+        return yield* textGenerator({ operation: "generateAgentReview", ...input });
+      }
+      const instance = yield* registry.getInstance(instanceId);
+      if (instance === undefined || !(yield* instance.snapshot.getSnapshot).enabled) {
+        return yield* agentReviewFailure("This provider is off or was removed.");
+      }
+      const review = instance.textGeneration.generateAgentReview;
+      if (review === undefined) {
+        return yield* agentReviewFailure("This provider can't review without using tools.");
+      }
+      return yield* installationGate.execute(instanceId, review(input));
+    }),
     generateCommitMessage: Effect.fn("TextGeneration.generateCommitMessage")(function (input) {
       return generate(
         "generateCommitMessage",

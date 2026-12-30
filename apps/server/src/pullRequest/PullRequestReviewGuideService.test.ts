@@ -222,6 +222,7 @@ const makeService = (input: {
           }),
         ),
       ),
+      generateAgentReview: () => Effect.die("Not used by review guides"),
       generateReviewGuide: input.generate,
     });
     const baseLayer = PullRequestReviewGuideService.layer.pipe(

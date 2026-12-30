@@ -35,6 +35,7 @@ export type SettingsPath =
   | "/settings/browser"
   | "/settings/devices"
   | "/settings/scheduled-tasks"
+  | "/settings/agent-review"
   | "/settings/source-control"
   | "/settings/worktrees"
   | "/settings/connections"
@@ -117,6 +118,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string | Msg
   "/settings/browser": msg("Browser"),
   "/settings/devices": msg("Devices"),
   "/settings/scheduled-tasks": msg("Scheduled tasks"),
+  "/settings/agent-review": msg("Agent review"),
   "/settings/tools": msg("Tools"),
   "/settings/source-control": msg("Source control & issues"),
   "/settings/worktrees": msg("Worktrees"),
@@ -169,6 +171,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       "/settings/browser",
       "/settings/devices",
       "/settings/scheduled-tasks",
+      "/settings/agent-review",
     ],
   },
   {
@@ -558,6 +561,30 @@ const SETTINGS_ROWS = [
     title: msg("Working section"),
     to: "/settings/general",
     searchTerms: [msg("hide fold running monitoring threads inbox sidebar shelf")],
+  },
+  {
+    id: "agent-review-enabled",
+    title: msg("Agent review"),
+    to: "/settings/agent-review",
+    searchTerms: [msg("practice approve approvals permission requests two agents vote stop board")],
+  },
+  {
+    id: "agent-review-supervisor",
+    title: msg("Supervisor"),
+    to: "/settings/agent-review",
+    searchTerms: [msg("watch monitor board alerts agent")],
+  },
+  {
+    id: "agent-review-reviewer-1",
+    title: msg("Reviewer 1"),
+    to: "/settings/agent-review",
+    searchTerms: [msg("approve approvals vote model")],
+  },
+  {
+    id: "agent-review-reviewer-2",
+    title: msg("Reviewer 2"),
+    to: "/settings/agent-review",
+    searchTerms: [msg("approve approvals vote model")],
   },
   {
     id: "boring-sidebar",
@@ -2013,6 +2040,15 @@ const SETTINGS_SUBSECTIONS = {
     ],
   },
   "this-app": { title: msg("This app"), rows: ["local-environment"] },
+  "agent-review": {
+    title: msg("Agent review"),
+    rows: [
+      "agent-review-enabled",
+      "agent-review-supervisor",
+      "agent-review-reviewer-1",
+      "agent-review-reviewer-2",
+    ],
+  },
   beta: {
     title: msg("Beta"),
     rows: [
@@ -2079,6 +2115,7 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/access": "connections",
   "/settings/secrets": null,
   "/settings/scheduled-tasks": null,
+  "/settings/agent-review": null,
   "/settings/tools": null,
   "/settings/maintenance": null,
   "/settings/labs": null,

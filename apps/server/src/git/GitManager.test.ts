@@ -161,7 +161,7 @@ const created = (calls: ReadonlyArray<FakeProviderCall>) =>
       : [],
   );
 
-type FakeGitTextGeneration = TextGeneration.TextGeneration["Service"];
+type FakeGitTextGeneration = Omit<TextGeneration.TextGeneration["Service"], "generateAgentReview">;
 
 function runGitSyncForFakeCheckout(cwd: string, args: readonly string[]): void {
   const result = NodeChildProcess.spawnSync("git", args, {
@@ -326,6 +326,7 @@ function createTextGeneration(
   };
 
   return {
+    generateAgentReview: () => Effect.die("Not used by Git"),
     generateCommitMessage: (input) =>
       implementation.generateCommitMessage(input).pipe(
         Effect.mapError(
